@@ -1,0 +1,193 @@
+{% set table_id = 6483982012 %}
+
+{# Fetch dynamic Type and Topic options #}
+{% set type_options = hubdb_table_column(table_id, "type").options %}
+{% set topic_options = hubdb_table_column(table_id, "topic").options %}
+
+{# Get URL filter values #}
+{% set requested_type = request.query_dict.type|default("")|lower|trim %}
+{% set requested_topic = request.query_dict.topic|default("")|lower|trim %}
+
+{# Build valid filter values dynamically #}
+{% set valid_types = [] %}
+{% set valid_topics = [] %}
+
+{% for option in type_options %}
+{% do valid_types.append(option.name|lower) %}
+{% endfor %}
+
+{% for option in topic_options %}
+{% do valid_topics.append(option.name|lower) %}
+{% endfor %}
+
+{# Validate filters #}
+{% set selected_type = requested_type if requested_type in valid_types else "" %}
+{% set selected_topic = requested_topic if requested_topic in valid_topics else "" %}
+
+{# Pagination settings #}
+{% set current_page = request.query_dict.page|default(1)|int %}
+{% set current_page = current_page if current_page > 0 else 1 %}
+{% set limit = 6 %}
+
+{# Fetch resources sorted by newest first #}
+{% set resources = hubdb_table_rows(table_id, "&orderBy=-publish_date") %}
+
+{# Filter resources and exclude empty rows #}
+{% set filtered_resources = [] %}
+
+{% for resource in resources %}
+
+{% set type_match = not selected_type or resource.type.name|lower == selected_type %}
+{% set topic_match = not selected_topic or resource.topic.name|lower == selected_topic %}
+
+{% if resource.name|trim and type_match and topic_match %}
+{% do filtered_resources.append(resource) %}
+{% endif %}
+
+{% endfor %}
+
+{# Calculate pagination #}
+{% set total_resources = filtered_resources|length %}
+{% set total_pages = (total_resources / limit)|round(0, "ceil")|int %}
+
+{# Handle out-of-range page numbers #}
+{% if total_pages > 0 and current_page > total_pages %}
+{% set current_page = total_pages %}
+{% endif %}
+
+{% set start_index = (current_page - 1) * limit %}
+{% set paginated_resources = [] %}
+
+{% for resource in filtered_resources %}
+{% if loop.index0 >= start_index and loop.index0 < (start_index + limit) %}
+{% do paginated_resources.append(resource) %}
+{% endif %}
+{% endfor %}
+
+<section class="resource-library">
+
+  <h1>Explore Our Resources</h1>
+
+  {# Dynamic filters #}
+  <form class="resource-filters" method="GET" action="/resources">
+
+    <select name="type" aria-label="Filter by resource type">
+      <option value="">All Types</option>
+
+      {% for option in type_options %}
+      <option value="{{ option.name|lower|escape_attr }}"
+              {% if selected_type == option.name|lower %}selected{% endif %}>
+        {{ option.label }}
+      </option>
+      {% endfor %}
+
+    </select>
+
+    <select name="topic" aria-label="Filter by topic">
+      <option value="">All Topics</option>
+
+      {% for option in topic_options %}
+      <option value="{{ option.name|lower|escape_attr }}"
+              {% if selected_topic == option.name|lower %}selected{% endif %}>
+        {{ option.label }}
+      </option>
+      {% endfor %}
+
+    </select>
+
+    <button type="submit">Apply Filters</button>
+
+    <a href="/resources">Clear Filters</a>
+
+  </form>
+
+  {# Resource cards #}
+  <div class="resource-grid">
+
+    {% for resource in paginated_resources %}
+
+    <article class="resource-card">
+
+      {# Featured image #}
+      {% if resource.featured_image.url %}
+      <img
+           class="resource-image"
+           src="{{ resource.featured_image.url|escape_url }}"
+           alt="{{ resource.featured_image.altText|default(resource.name, true)|escape_attr }}"
+           loading="lazy"
+           width="{{ resource.featured_image.width }}"
+           height="{{ resource.featured_image.height }}"
+           >
+      {% endif %}
+
+      {# Publishing date #}
+      {% if resource.publish_date %}
+      <time class="resource-date"
+            datetime="{{ resource.publish_date|datetimeformat('%Y-%m-%d') }}">
+        {{ resource.publish_date|datetimeformat('%B %d, %Y') }}
+      </time>
+      {% endif %}
+
+      {# Resource title #}
+      <h2>
+        <a href="/resources/{{ resource.hs_path }}">
+          {{ resource.name|escape_html }}
+        </a>
+      </h2>
+
+      {# Resource summary #}
+      <p>{{ resource.summary|escape_html }}</p>
+
+      {# Resource Type and Topic #}
+      <div class="resource-meta">
+
+        {% if resource.type.label %}
+        <span>{{ resource.type.label }}</span>
+        {% endif %}
+
+        {% if resource.topic.label %}
+        <span>{{ resource.topic.label }}</span>
+        {% endif %}
+
+      </div>
+      <a class="resource-read-more"
+         href="/resources/{{ resource.hs_path }}">
+        Read More
+      </a>
+    </article>
+
+    {% endfor %}
+
+  </div>
+
+  {# Empty state #}
+  {% if total_resources == 0 %}
+  <div class="resource-empty">
+    <p>No resources match these filters.</p>
+  </div>
+  {% endif %}
+
+  {# Pagination #}
+  {% if total_pages > 1 %}
+
+  <nav class="resource-pagination" aria-label="Resource pagination">
+
+    {% if current_page > 1 %}
+    <a href="/resources?{% if selected_type %}type={{ selected_type|urlencode }}&{% endif %}{% if selected_topic %}topic={{ selected_topic|urlencode }}&{% endif %}page={{ current_page - 1 }}">
+      Previous
+    </a>
+    {% endif %}
+
+    <span>Page {{ current_page }} of {{ total_pages }}</span>
+
+    {% if current_page < total_pages %}
+    <a href="/resources?{% if selected_type %}type={{ selected_type|urlencode }}&{% endif %}{% if selected_topic %}topic={{ selected_topic|urlencode }}&{% endif %}page={{ current_page + 1 }}">
+      Next
+    </a>
+    {% endif %}
+
+  </nav>
+
+  {% endif %}
+
+</section>
