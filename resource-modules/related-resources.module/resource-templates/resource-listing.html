@@ -1,0 +1,80 @@
+
+<!--
+    templateType: page
+    isAvailableForNewContent: true
+    label: Resource Library
+-->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+
+    {% if content.html_title %}
+    <title>{{ content.html_title }}</title>
+    {% endif %}
+
+    {% if dynamic_page_hubdb_row %}
+    <meta name="description"
+          content="{{ dynamic_page_hubdb_row.summary|escape_attr }}">
+    {% else %}
+    <meta name="description"
+          content="{{ content.meta_description|escape_attr }}">
+    {% endif %}
+
+    {% if brand_settings.primaryFavicon.src %}
+    <link rel="shortcut icon" href="{{ brand_settings.primaryFavicon.src }}" />
+    {% endif %}
+
+    {{ standard_header_includes }}
+    {% if dynamic_page_hubdb_row %}
+
+  {% set resource = dynamic_page_hubdb_row %}
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": {{ resource.name|tojson }},
+      "description": {{ resource.summary|tojson }},
+      "image": {{ resource.featured_image.url|tojson }},
+      "datePublished": "{{ resource.publish_date|datetimeformat('%Y-%m-%d') }}",
+      "articleSection": {{ resource.topic.label|tojson }},
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": {{ request.path_and_query|split('?')|first|prepend('https://248234018.hs-sites-na2.com')|tojson }}
+      }
+    }
+  </script>
+
+{% endif %}
+  </head>
+
+  <body>
+
+    {% if dynamic_page_hubdb_row %}
+
+    {% module "related_resources"
+        path="/Home Test/resource-library/resource-modules/related-resources.module",
+        label="Related Resources"
+      %}
+
+    {% else %}
+
+    {% dnd_area "dnd_area"
+        label="Main section"
+      %}
+    {% dnd_section %}
+    {% dnd_module
+            path="/Home Test/resource-library/resource-modules/resource-listing.module",
+            label="Resource Listing"
+          %}
+    {% end_dnd_module %}
+    {% end_dnd_section %}
+    {% end_dnd_area %}
+
+    {% endif %}
+
+    {{ standard_footer_includes }}
+
+  </body>
+</html>
