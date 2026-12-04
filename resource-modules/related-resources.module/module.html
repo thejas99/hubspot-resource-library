@@ -1,0 +1,179 @@
+
+{% set table_id = 6483982012 %}
+{% set current_resource = dynamic_page_hubdb_row %}
+
+{# Individual resource details #}
+{% if current_resource %}
+
+  <section class="resource-detail">
+
+    <div class="resource-detail-container">
+
+      <a class="resource-back-link" href="/resources">
+        &larr; Back to Resources
+      </a>
+
+      {# Resource tags #}
+      <div class="resource-detail-meta">
+
+        {% if current_resource.type.label %}
+          <span>{{ current_resource.type.label }}</span>
+        {% endif %}
+
+        {% if current_resource.topic.label %}
+          <span>{{ current_resource.topic.label }}</span>
+        {% endif %}
+
+      </div>
+
+      {# Resource title #}
+      <h1>{{ current_resource.name|escape_html }}</h1>
+
+      {# Publishing date #}
+      {% if current_resource.publish_date %}
+        <time class="resource-detail-date"
+          datetime="{{ current_resource.publish_date|datetimeformat('%Y-%m-%d') }}">
+          {{ current_resource.publish_date|datetimeformat('%B %d, %Y') }}
+        </time>
+      {% endif %}
+
+      {# Resource summary #}
+      {% if current_resource.summary %}
+        <p class="resource-detail-summary">
+          {{ current_resource.summary|escape_html }}
+        </p>
+      {% endif %}
+
+      {# Featured image #}
+      {% if current_resource.featured_image.url %}
+        <img
+          class="resource-detail-image"
+          src="{{ current_resource.featured_image.url|escape_url }}"
+          alt="{{ current_resource.name|escape_attr }}"
+          width="{{ current_resource.featured_image.width }}"
+          height="{{ current_resource.featured_image.height }}"
+        >
+      {% endif %}
+
+      {# Resource body content #}
+      {% if current_resource.body %}
+        <div class="resource-detail-body">
+          {{ current_resource.body }}
+        </div>
+      {% endif %}
+
+    </div>
+
+  </section>
+
+{% endif %}
+
+
+{# Related resources #}
+{% if current_resource and current_resource.topic.name %}
+
+  {# Fetch resources sorted by newest first #}
+  {% set resources = hubdb_table_rows(table_id, "&orderBy=-publish_date") %}
+
+  {# Find related resources #}
+  {% set related_resources = [] %}
+
+  {% for resource in resources %}
+
+    {% if resource.hs_id != current_resource.hs_id
+      and resource.topic.name == current_resource.topic.name
+      and resource.name
+      and resource.hs_path
+      and related_resources|length < 3 %}
+
+      {% do related_resources.append(resource) %}
+
+    {% endif %}
+
+  {% endfor %}
+
+  {# Display related resources #}
+  {% if related_resources|length > 0 %}
+
+    <section class="related-resources">
+
+      <div class="related-resources-container">
+
+        <h2 class="related-resources-heading">
+          Related Resources
+        </h2>
+
+        <div class="related-resources-grid">
+
+          {% for resource in related_resources %}
+
+            <article class="related-resource-card">
+
+              {# Featured image #}
+              {% if resource.featured_image.url %}
+                <a href="/resources/{{ resource.hs_path|escape_attr }}">
+                  <img
+                    class="related-resource-image"
+                    src="{{ resource.featured_image.url|escape_url }}"
+                    alt="{{ resource.name|escape_attr }}"
+                    loading="lazy"
+                    width="{{ resource.featured_image.width }}"
+                    height="{{ resource.featured_image.height }}"
+                  >
+                </a>
+              {% endif %}
+
+              <div class="related-resource-content">
+
+                {# Publishing date #}
+                {% if resource.publish_date %}
+                  <time class="related-resource-date"
+                    datetime="{{ resource.publish_date|datetimeformat('%Y-%m-%d') }}">
+                    {{ resource.publish_date|datetimeformat('%B %d, %Y') }}
+                  </time>
+                {% endif %}
+
+                {# Resource title #}
+                <h3>
+                  <a href="/resources/{{ resource.hs_path|escape_attr }}">
+                    {{ resource.name|escape_html }}
+                  </a>
+                </h3>
+
+                {# Resource summary #}
+                <p>{{ resource.summary|escape_html }}</p>
+
+                {# Resource tags #}
+                <div class="related-resource-tags">
+
+                  {% if resource.type.label %}
+                    <span>{{ resource.type.label }}</span>
+                  {% endif %}
+
+                  {% if resource.topic.label %}
+                    <span>{{ resource.topic.label }}</span>
+                  {% endif %}
+
+                </div>
+
+                {# Read more link #}
+                <a class="related-resource-link"
+                   href="/resources/{{ resource.hs_path|escape_attr }}">
+                  Read More &rarr;
+                </a>
+
+              </div>
+
+            </article>
+
+          {% endfor %}
+
+        </div>
+
+      </div>
+
+    </section>
+
+  {% endif %}
+
+{% endif %}
